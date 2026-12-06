@@ -9,7 +9,7 @@ import {
   type Order,
   type OrderItem,
 } from "../orders/index.ts";
-import { listAllProducts, listProducts, type Product } from "../products.ts";
+import { listProducts, type Product } from "../products.ts";
 import { findApiKey } from "../auth/apiKeys.ts";
 
 type ProductResponse = {
@@ -109,7 +109,7 @@ export function createApiRouter(deps: Dependencies): Router {
   });
 
   router.get("/api/integrations/warehouse/orders", (req, res) => {
-    const apiKey = findApiKey(db, req.header("x-api-key"));
+    const apiKey = findApiKey(db, req.header("x-api-key") ?? "");
     if (!apiKey) {
       res.status(401).json({ error: "Invalid API key" });
       return;
