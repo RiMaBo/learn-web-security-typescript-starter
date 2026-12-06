@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "./db/index.ts";
@@ -34,6 +33,14 @@ function parseNonNegativeInteger(value: string, name: string): number {
   return parsed;
 }
 
+function parseDownloadSigningKey(value: string): Buffer {
+  if (!/^[0-9a-fA-F]{64}$/.test(value)) {
+    throw new Error("DOWNLOAD_SIGNING_KEY must be a 64 character hexadecimal string");
+  }
+
+  return Buffer.from(value, "hex");
+}
+
 export function initDependencies(
   env: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
@@ -59,7 +66,7 @@ export function initDependencies(
     maxRequestBodyBytes: 32 * 1024,
     maxUploadBytes: 1024 * 1024,
     maxPublicProductResults: 50,
-    downloadSigningKey: randomBytes(32),
+    downloadSigningKey: parseDownloadSigningKey(requireEnv(env, "DOWNLOAD_SIGNING_KEY")),
     keyring: loadOptionalKeyring(env),
     pawPalApiKey: requireEnv(env, "PAWPAL_API_KEY"),
   };
