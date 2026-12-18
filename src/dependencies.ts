@@ -15,6 +15,7 @@ export type Dependencies = {
   keyring: Keyring | undefined;
   db: DatabaseSync;
   pawPalApiKey: string;
+  trustedProxyHops: number;
 };
 
 function requireEnv(env: NodeJS.ProcessEnv, name: string): string {
@@ -69,6 +70,7 @@ export function initDependencies(
     downloadSigningKey: parseDownloadSigningKey(requireEnv(env, "DOWNLOAD_SIGNING_KEY")),
     keyring: loadOptionalKeyring(env),
     pawPalApiKey: requireEnv(env, "PAWPAL_API_KEY"),
+    trustedProxyHops: parseNonNegativeInteger(requireEnv(env, "TRUST_PROXY_HOPS"), "TRUST_PROXY_HOPS"),
   };
 
   return { ...values, db: openDatabase(values.databasePath) };
