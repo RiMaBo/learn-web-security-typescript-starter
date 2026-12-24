@@ -5,6 +5,7 @@ import {
   hashPassword,
   MAX_PASSWORD_LENGTH,
   verifyPassword,
+  passwordNeedsRehash,
 } from "../auth/passwords.ts";
 import {
   createPasswordResetToken,
@@ -39,6 +40,7 @@ import {
   findUserById,
   getTotpSecret,
   normalizeEmail,
+  updateUserPassword,
 } from "../auth/users.ts";
 import {
   renderLoginPage,
@@ -185,6 +187,10 @@ export function createAuthRouter(deps: Dependencies): Router {
       clearTotpLoginChallengeCookie(res);
     }
 
+    if (passwordNeedsRehash(user.password_hash)) {
+      await updateUserPassword(db, user.id, password);
+    }
+
     res.redirect("/account/totp");
   });
 
@@ -232,6 +238,10 @@ export function createAuthRouter(deps: Dependencies): Router {
     setSessionCookie(res, session);
     if (challengeToken) {
       clearTotpLoginChallengeCookie(res);
+    }
+
+    if (passwordNeedsRehash(user.password_hash)) {
+      await updateUserPassword(db, user.id, password);
     }
 
     res.redirect(returnTo);
