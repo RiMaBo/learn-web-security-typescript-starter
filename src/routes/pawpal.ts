@@ -8,7 +8,7 @@ export function createPawPalRouter(deps: Dependencies): Router {
   const router = Router();
 
   router.post("/integrations/pawpal/webhook", (req, res) => {
-    const verification = verifyPawPalWebhook(req.body);
+    const verification = verifyPawPalWebhook(req.body, req.get("X-PawPal-Key"), deps.pawPalApiKey);
     if (verification.outcome === "unauthorized") {
       res.sendStatus(401);
       return;

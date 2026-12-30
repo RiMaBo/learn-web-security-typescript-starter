@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 export function createPawPalReference(
   orderId: number,
@@ -26,6 +26,8 @@ export type PawPalWebhookVerification =
 
 export function verifyPawPalWebhook(
   payload: unknown,
+  providedKey: string | undefined,
+  expectedKey: string,
 ): PawPalWebhookVerification {
   const payloadRecord =
     typeof payload === "object" && payload !== null
@@ -35,6 +37,14 @@ export function verifyPawPalWebhook(
     typeof payloadRecord.orderId === "number"
       ? payloadRecord.orderId
       : Number.NaN;
+
+  if (!providedKey || expectedKey.length !== providedKey.length || !timingSafeEqual(Buffer.from(expectedKey), Buffer.from(providedKey))) {
+    return { outcome: "unauthorized" };
+  }
+
+  if (!Number.isSafeInteger(orderId) || orderId <= 0 || payloadRecord.status !== "approved") {
+    return { outcome: "malformed" };
+  }
 
   return { outcome: "approved", orderId };
 }
