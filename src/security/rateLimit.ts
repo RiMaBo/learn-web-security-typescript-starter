@@ -1,4 +1,4 @@
-import type { Request, RequestHandler, Response } from "express";
+import type { Request, RequestHandler, Response, NextFunction } from "express";
 
 export type RateLimitState = {
   limit: number;
@@ -115,8 +115,17 @@ export class FixedWindowRateLimiter {
 }
 
 export function createRateLimiter(options: RateLimiterOptions): RequestHandler {
-  validateRateLimiterOptions(options);
-  return (_req, _res, next) => next();
+  const rateLimiter = new FixedWindowRateLimiter(options);
+  return (req, res, next) => {
+    const rateLimitResult = rateLimiter.consume(req);
+
+    if (rateLimitResult.limited) {
+      return rateLimiter.reject(req, res, rateLimitResult.state);
+    }
+
+    rateLimiter.setHeaders(res, rateLimitResult.state);
+    next();
+  }
 }
 
 function validateRateLimiterOptions(options: RateLimiterOptions): void {

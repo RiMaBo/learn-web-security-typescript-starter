@@ -22,10 +22,15 @@ import { createProductsRouter } from "./routes/products.ts";
 import { createStorefrontRouter } from "./routes/storefront.ts";
 import { createSupportRouter } from "./routes/support.ts";
 import { migrateSensitiveDataAtRest } from "./storage/migrations.ts";
+import { createRateLimiter } from "./security/rateLimit.ts"
 
 export function createApp(deps: Dependencies): express.Express {
   migrateSensitiveDataAtRest(deps.db, deps.keyring);
   const app = express();
+  const rateLimiter = createRateLimiter({
+    windowSeconds: 60,
+    max: 100,
+  });
 
   app.set("trust proxy", deps.trustedProxyHops);
 
@@ -54,6 +59,9 @@ export function createApp(deps: Dependencies): express.Express {
   app.get("/health", (_req, res) => {
     res.json({ ok: true, app: "bearly-secure" });
   });
+
+  app.use(rateLimiter);
+
   app.get(["/shipping-widget.css", "/shipping-widget.js"], (_req, res, next) => {
     res.set("Cross-Origin-Resource-Policy", "cross-origin");
     next();
